@@ -29,7 +29,7 @@ function Encabezado({ r }: { r: Receta }) {
         {r.foto && (
           <figure className="foto">
             <span className="cinta" aria-hidden="true" />
-            <img src={r.foto.src} alt={r.foto.alt} draggable={false} />
+            <img src={r.foto.src} alt={r.foto.alt} draggable={false} decoding="sync" />
             <figcaption className="credito">
               <a href={r.foto.url} target="_blank" rel="noopener noreferrer">
                 {r.foto.credito}

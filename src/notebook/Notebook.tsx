@@ -9,13 +9,16 @@ import {
   type CSSProperties,
   type PointerEvent as RPointerEvent,
 } from 'react';
-import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, type MotionValue } from 'motion/react';
+import { animate, motion, useMotionValue, useMotionValueEvent, type MotionValue } from 'motion/react';
 import { Leaf } from './Leaf';
 import { Spiral } from './Spiral';
 import { Stack } from './Stack';
 import { CUADERNO, DimsContext, LIBRETA, leftThickness, rightThickness, type Dims, type Sheet } from './geometry';
 
 type Flip = { sheet: number; dir: 1 | -1 };
+/** La hoja que se dibuja girando. Al terminar se congela un par de cuadros
+ *  encima de la pila, mientras la página nueva termina de pintarse debajo. */
+type LeafState = Flip & { id: number; zFrom: number; zTo: number; frozen: boolean };
 type Focus = 'left' | 'right';
 
 const NotebookContext = createContext<{ jumpTo: (turned: number) => void }>({ jumpTo: () => {} });
@@ -46,27 +49,17 @@ export function useLayout(): Layout {
 }
 
 /**
- * Cómo se mueve el cuaderno. Si la persona pidió poco movimiento en su
- * sistema, la hoja igual gira (es lo que pidió al tocar el botón), pero más
- * rápido, casi sin curvarse y sin rebotes.
+ * Cómo se mueve el cuaderno: la hoja gira con curvatura, y al soltarla
+ * cae con un resorte, como papel de verdad. Es igual con el dedo, el mouse,
+ * los botones o el teclado.
  */
-function motionProfile(gentle: boolean) {
-  return gentle
-    ? {
-        flip: { duration: 0.55, ease: [0.45, 0, 0.55, 1] as const },
-        hojear: { duration: 0.32, ease: [0.45, 0, 0.55, 1] as const },
-        release: { duration: 0.3, ease: 'easeOut' as const },
-        cam: { duration: 0.4, ease: [0.45, 0, 0.55, 1] as const },
-        bend: 12,
-      }
-    : {
-        flip: { duration: 0.95, ease: [0.42, 0.02, 0.2, 1] as const },
-        hojear: { duration: 0.5, ease: [0.4, 0.05, 0.25, 1] as const },
-        release: { type: 'spring' as const, stiffness: 90, damping: 17, restDelta: 0.001 },
-        cam: { type: 'spring' as const, stiffness: 120, damping: 22 },
-        bend: 34,
-      };
-}
+const MP = {
+  flip: { duration: 0.95, ease: [0.42, 0.02, 0.2, 1] as const },
+  hojear: { duration: 0.5, ease: [0.4, 0.05, 0.25, 1] as const },
+  release: { type: 'spring' as const, stiffness: 90, damping: 17, restDelta: 0.001 },
+  cam: { type: 'spring' as const, stiffness: 120, damping: 22 },
+  bend: 34,
+};
 
 type DragState = {
   id: number;
@@ -109,8 +102,9 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
   const rightPageRef = useRef<HTMLDivElement>(null);
   const castLeft = useRef<HTMLDivElement>(null);
   const castRight = useRef<HTMLDivElement>(null);
-  const gentle = !!useReducedMotion();
-  const mp = motionProfile(gentle);
+  const mp = MP;
+  const [leaf, setLeaf] = useState<LeafState | null>(null);
+  const leafId = useRef(0);
 
   // si al girar el celular cambia el número de hojas, no quedar por fuera
   useEffect(() => {
@@ -162,22 +156,35 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
   // --- pasar hojas -----------------------------------------------------
   const startFlip = useCallback(
     (from: number, dir: 1 | -1) => {
+      const f: Flip = { sheet: dir === 1 ? from : from - 1, dir };
+      // la hoja sale de encima de la pila derecha y llega encima de la izquierda,
+      // contando su propio grosor para quedar justo donde va a quedar
+      const lc = dir === 1 ? from : from - 1;
+      const rc = dir === 1 ? S - from - 1 : S - from;
+      const id = ++leafId.current;
       progress.set(dir === 1 ? 0 : 1);
-      setFlip({ sheet: dir === 1 ? from : from - 1, dir });
+      setFlip(f);
+      setLeaf({ ...f, id, zFrom: rightThickness(rc + 1), zTo: leftThickness(lc + 1), frozen: false });
       busy.current = true;
     },
-    [progress],
+    [progress, S],
   );
 
   const endFlip = useCallback(
     (from: number, dir: 1 | -1, completed: boolean, nextFocus?: Focus) => {
+      // la hoja se queda quieta donde cayó (no se devuelve) mientras las pilas
+      // se actualizan debajo; dos cuadros después se quita
+      const id = leafId.current;
+      setLeaf((l) => (l ? { ...l, frozen: true } : l));
       if (completed) setTurned(from + dir);
       if (nextFocus) setFocus(nextFocus);
       setFlip(null);
-      progress.set(0);
       busy.current = false;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => requestAnimationFrame(() => setLeaf((l) => (l && l.id === id ? null : l)))),
+      );
     },
-    [progress],
+    [],
   );
 
   /** Pasa una hoja con animación completa (botones, teclado, índice). */
@@ -355,7 +362,7 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
 
   // --- dibujo ------------------------------------------------------------
   const zTop = Math.max(tL, tR, rightThickness(S)) + 0.45;
-  const leaf = flip ? sheets[flip.sheet] : null;
+  const leafSheet = leaf ? sheets[leaf.sheet] : null;
 
   const bookVars = {
     width: `${2 * W + G}em`,
@@ -383,15 +390,16 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
               <div className="book__spine" ref={spineRef} style={{ left: `${W}em`, width: `${G}em` }} />
               <div className="book__right-ref" ref={rightPageRef} style={{ left: `${W + G}em`, width: `${W}em` }} />
               <Stack ref={castRight} side="right" thickness={tR} top={rightTop?.node} board />
-              {leaf && flip && (
+              {leaf && leafSheet && (
                 <Leaf
-                  key={`${flip.sheet}-${flip.dir}`}
-                  front={leaf.front.node}
-                  back={leaf.back.node}
+                  key={leaf.id}
+                  front={leafSheet.front.node}
+                  back={leafSheet.back.node}
                   progress={progress}
-                  zFrom={tR}
-                  zTo={tL}
+                  zFrom={leaf.zFrom}
+                  zTo={leaf.zTo}
                   bend={mp.bend}
+                  frozen={leaf.frozen}
                 />
               )}
               <Spiral z={zTop} />

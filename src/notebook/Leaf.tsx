@@ -17,6 +17,8 @@ type Props = {
   zTo: number;
   /** grados que se curva la punta de la hoja a mitad de camino */
   bend?: number;
+  /** ya cayó: no seguir la animación aunque cambie el progreso */
+  frozen?: boolean;
 };
 
 /**
@@ -25,7 +27,7 @@ type Props = {
  * como cuando uno lo levanta de la esquina. Cada franja tiene su cara de
  * frente y su cara de atrás; se muestra la que mira hacia uno.
  */
-export function Leaf({ front, back, progress, zFrom, zTo, bend = 34 }: Props) {
+export function Leaf({ front, back, progress, zFrom, zTo, bend = 34, frozen = false }: Props) {
   const { W, H, G } = useDims();
   const SW = W / N;
   const pivot = useRef<HTMLDivElement>(null);
@@ -33,11 +35,15 @@ export function Leaf({ front, back, progress, zFrom, zTo, bend = 34 }: Props) {
   const fronts = useRef<(HTMLDivElement | null)[]>([]);
   const backs = useRef<(HTMLDivElement | null)[]>([]);
 
+  const frozenRef = useRef(frozen);
+  frozenRef.current = frozen;
+
   const apply = useCallback(
     (p: number) => {
+      if (frozenRef.current) return;
       const theta = -180 * p;
       const b = bend * Math.sin(Math.PI * p);
-      const z = zFrom + (zTo - zFrom) * p + 0.05;
+      const z = zFrom + (zTo - zFrom) * p + 0.03;
       if (pivot.current) pivot.current.style.transform = `translateZ(${z}em) rotateY(${theta}deg)`;
       let phi = theta;
       for (let k = 0; k < N; k++) {
