@@ -1,10 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useMotionValueEvent, type MotionValue } from 'motion/react';
-import { G, H, W } from './geometry';
+import { useDims } from './geometry';
 
 /** Franjas en que se parte la hoja para poder curvarla. */
 const N = 14;
-const SW = W / N;
 const WEIGHT_TOTAL = (N * (N - 1)) / 2;
 const RAD = Math.PI / 180;
 
@@ -27,6 +26,8 @@ type Props = {
  * frente y su cara de atrás; se muestra la que mira hacia uno.
  */
 export function Leaf({ front, back, progress, zFrom, zTo, bend = 34 }: Props) {
+  const { W, H, G } = useDims();
+  const SW = W / N;
   const pivot = useRef<HTMLDivElement>(null);
   const slices = useRef<(HTMLDivElement | null)[]>([]);
   const fronts = useRef<(HTMLDivElement | null)[]>([]);

@@ -2,7 +2,6 @@
 .paper,
 .board {
   --g: 1.5em;
-  --pitch: calc(45.5em / 21);
 }
 
 /* ---------- hoja de papel ---------- */
@@ -650,4 +649,73 @@ s {
   font-size: 0.8em;
   color: var(--lapiz);
   min-height: 1.2em;
+}
+
+/* ---------- libreta de bolsillo (celular) ---------- */
+[data-libreta] .titulo {
+  font-size: 2.05em;
+}
+
+[data-libreta] .titulo--chico {
+  font-size: 1.7em;
+}
+
+[data-libreta] .titulo--medio {
+  font-size: 1.6em;
+}
+
+[data-libreta] .cabeza {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--g);
+}
+
+[data-libreta] .foto {
+  width: 92%;
+  margin: 0.4em auto 0;
+}
+
+[data-libreta] .ingr {
+  columns: 1;
+  font-size: 1em;
+}
+
+[data-libreta] .ingr li + li {
+  margin-top: calc(var(--g) * 0.25);
+}
+
+[data-libreta] .pasos {
+  font-size: 1em;
+}
+
+[data-libreta] .secreto {
+  max-width: none;
+}
+
+[data-libreta] .cierre {
+  padding-top: var(--g);
+}
+
+[data-libreta] .etiqueta {
+  left: 3.6em;
+  right: 2.6em;
+  top: 12em;
+  padding: 1.1em 1.1em 0.9em;
+}
+
+[data-libreta] .etiqueta__titulo {
+  font-size: 1.9em;
+}
+
+[data-libreta] .etiqueta__campo span {
+  min-width: 3.8em;
+}
+
+[data-libreta] .nota-indice {
+  left: 2em;
+  right: 3.4em;
+  padding: 1.6em 1.3em 0.8em 1.5em;
+}
+
+[data-libreta] .flecha-dibujada {
+  width: 5em;
 }

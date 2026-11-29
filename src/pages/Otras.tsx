@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNotebook } from '../notebook/Notebook';
+import { LIBRETA, useDims } from '../notebook/geometry';
 import { Paper } from './Paper';
 
 /** Dibujos del estampado de la tapa: mazorca, ají, arepa y plátano. */
@@ -96,6 +97,7 @@ export function InteriorPortada({ entradas }: { entradas: { nombre: string; foli
 
 /** Primera hoja: cómo se usa el cuaderno. */
 export function Presentacion({ folio }: { folio: number }) {
+  const libreta = useDims() === LIBRETA;
   return (
     <Paper side="right" folio={folio} fecha="">
       <h2 className="titulo">
@@ -105,11 +107,22 @@ export function Presentacion({ folio }: { folio: number }) {
         Aquí se juntan las recetas que se cocinan en las casas de Colombia, contadas por quienes las aprendieron de
         alguien.
       </p>
-      <p>
-        Cada receta ocupa dos páginas. A la izquierda está de dónde viene, quién la enseñó y lo que se necesita. A la
-        derecha, cómo se hace y el secreto de la casa.
+      {libreta ? (
+        <p>
+          Cada receta ocupa cuatro páginas: de dónde viene y quién la enseñó, lo que se necesita, cómo se hace y el
+          secreto de la casa.
+        </p>
+      ) : (
+        <p>
+          Cada receta ocupa dos páginas. A la izquierda está de dónde viene, quién la enseñó y lo que se necesita. A la
+          derecha, cómo se hace y el secreto de la casa.
+        </p>
+      )}
+      <p className="lapiz">
+        {libreta
+          ? 'Para pasar la hoja, deslízala con el dedo hacia la izquierda.'
+          : 'Para pasar la hoja, arrástrala desde la esquina o usa las flechas del teclado.'}
       </p>
-      <p className="lapiz">Para pasar la hoja, arrástrala desde la esquina o usa las flechas del teclado.</p>
       <p className="lapiz">Las pestañas de colores en el borde marcan la región.</p>
       <div className="flecha-dibujada" aria-hidden="true">
         <svg viewBox="0 0 120 60" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">

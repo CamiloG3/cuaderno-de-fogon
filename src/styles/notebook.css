@@ -162,8 +162,8 @@
 .leaf__content {
   position: absolute;
   top: 0;
-  width: 35em;
-  height: 45.5em;
+  width: var(--W);
+  height: var(--H);
 }
 
 /* ---------- espiral ---------- */

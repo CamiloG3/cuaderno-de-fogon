@@ -1,4 +1,4 @@
-import { G, HOLE_INSET, PITCH, RINGS, W } from './geometry';
+import { HOLE_INSET, useDims } from './geometry';
 
 /**
  * El espiral: cada argolla sale del hueco de la hoja izquierda, pasa por
@@ -6,6 +6,7 @@ import { G, HOLE_INSET, PITCH, RINGS, W } from './geometry';
  * Se dibuja una sombra aparte, un poco más abajo, sobre el papel.
  */
 export function Spiral({ z }: { z: number }) {
+  const { G, PITCH, RINGS, W } = useDims();
   const span = G + HOLE_INSET * 2;
   const ringH = 1.1;
   const rings = Array.from({ length: RINGS }, (_, i) => (i + 0.5) * PITCH - ringH / 2);

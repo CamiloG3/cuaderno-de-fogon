@@ -6,13 +6,14 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type PointerEvent as RPointerEvent,
 } from 'react';
-import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react';
+import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, type MotionValue } from 'motion/react';
 import { Leaf } from './Leaf';
 import { Spiral } from './Spiral';
 import { Stack } from './Stack';
-import { G, H, W, leftThickness, rightThickness, type Sheet } from './geometry';
+import { CUADERNO, DimsContext, LIBRETA, leftThickness, rightThickness, type Dims, type Sheet } from './geometry';
 
 type Flip = { sheet: number; dir: 1 | -1 };
 type Focus = 'left' | 'right';
@@ -20,32 +21,57 @@ type Focus = 'left' | 'right';
 const NotebookContext = createContext<{ jumpTo: (turned: number) => void }>({ jumpTo: () => {} });
 export const useNotebook = () => useContext(NotebookContext);
 
-/** Tamaño de letra del cuaderno para que quepa en la pantalla. */
-function useBookSize() {
-  const calc = () => {
+export type Layout = { fs: number; mobile: boolean; dims: Dims };
+
+/** Elige cuaderno o libreta y el tamaño de letra para que quepa en la pantalla. */
+export function useLayout(): Layout {
+  const calc = (): Layout => {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const mobile = vw < 860;
-    const chrome = mobile ? 150 : 170; // encabezado y controles
+    const dims = mobile ? LIBRETA : CUADERNO;
+    const chrome = mobile ? 132 : 170; // encabezado y controles
     const fs = mobile
-      ? Math.min((vw - 36) / (W + 1.2), (vh - chrome) / (H + 2))
-      : Math.min((vw - 64) / (2 * W + G + 2), (vh - chrome) / (H + 2.5));
-    return { fs: Math.max(6, Math.min(fs, 19)), mobile };
+      ? Math.min((vw - 28) / (dims.W + 0.8), (vh - chrome) / (dims.H + 1.5))
+      : Math.min((vw - 64) / (2 * dims.W + dims.G + 2), (vh - chrome) / (dims.H + 2.5));
+    return { fs: Math.max(6, Math.min(fs, 19)), mobile, dims };
   };
-  const [size, setSize] = useState(calc);
+  const [layout, setLayout] = useState(calc);
   useEffect(() => {
-    const on = () => setSize(calc());
+    const on = () => setLayout(calc());
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
   }, []);
-  return size;
+  return layout;
+}
+
+/**
+ * Cómo se mueve el cuaderno. Si la persona pidió poco movimiento en su
+ * sistema, la hoja igual gira (es lo que pidió al tocar el botón), pero más
+ * rápido, casi sin curvarse y sin rebotes.
+ */
+function motionProfile(gentle: boolean) {
+  return gentle
+    ? {
+        flip: { duration: 0.55, ease: [0.45, 0, 0.55, 1] as const },
+        hojear: { duration: 0.32, ease: [0.45, 0, 0.55, 1] as const },
+        release: { duration: 0.3, ease: 'easeOut' as const },
+        cam: { duration: 0.4, ease: [0.45, 0, 0.55, 1] as const },
+        bend: 12,
+      }
+    : {
+        flip: { duration: 0.95, ease: [0.42, 0.02, 0.2, 1] as const },
+        hojear: { duration: 0.5, ease: [0.4, 0.05, 0.25, 1] as const },
+        release: { type: 'spring' as const, stiffness: 90, damping: 17, restDelta: 0.001 },
+        cam: { type: 'spring' as const, stiffness: 120, damping: 22 },
+        bend: 34,
+      };
 }
 
 type DragState = {
   id: number;
   x0: number;
   y0: number;
-  t0: number;
   lastX: number;
   lastT: number;
   vx: number;
@@ -54,33 +80,42 @@ type DragState = {
   dir?: 1 | -1;
 };
 
-export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChange?: (label: string) => void }) {
+/** motion no conoce "em" para x, así que se arma el texto a mano. */
+function useEm(v: MotionValue<number>) {
+  const out = useMotionValue(`${v.get()}em`);
+  useMotionValueEvent(v, 'change', (n) => out.set(`${n}em`));
+  return out;
+}
+
+export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }) {
+  const { fs, mobile, dims } = layout;
+  const { W, H, G } = dims;
   const S = sheets.length;
-  const [turned, setTurned] = useState(0);
+  const maxTurned = S - 1; // la última hoja no se pasa: queda a la derecha
+
+  const [turned, setTurnedState] = useState(0);
   const [flip, setFlip] = useState<Flip | null>(null);
   const [focus, setFocus] = useState<Focus>('right');
+  const turnedRef = useRef(0);
+  const setTurned = (t: number) => {
+    turnedRef.current = t;
+    setTurnedState(t);
+  };
+
   const progress = useMotionValue(0);
-  const camX = useMotionValue(-(W + G) / 2);
   const busy = useRef(false);
   const drag = useRef<DragState | null>(null);
   const spineRef = useRef<HTMLDivElement>(null);
   const rightPageRef = useRef<HTMLDivElement>(null);
   const castLeft = useRef<HTMLDivElement>(null);
   const castRight = useRef<HTMLDivElement>(null);
-  const { fs, mobile } = useBookSize();
-  const reduce = useReducedMotion();
-  const camEm = useEmTemplate(camX);
+  const gentle = !!useReducedMotion();
+  const mp = motionProfile(gentle);
 
-  const maxTurned = S - 1; // la última hoja no se pasa: queda a la derecha
-
-  // --- qué hay en cada pila -------------------------------------------
-  const leftCount = flip ? (flip.dir === 1 ? turned : turned - 1) : turned;
-  const rightFirst = flip ? (flip.dir === 1 ? turned + 1 : turned) : turned;
-  const rightCount = S - rightFirst;
-  const tL = leftThickness(leftCount);
-  const tR = rightThickness(rightCount);
-  const leftTop = leftCount > 0 ? sheets[leftCount - 1].back : null;
-  const rightTop = rightFirst < S ? sheets[rightFirst].front : null;
+  // si al girar el celular cambia el número de hojas, no quedar por fuera
+  useEffect(() => {
+    if (turnedRef.current > maxTurned) setTurned(maxTurned);
+  }, [maxTurned]);
 
   // --- cámara ----------------------------------------------------------
   const camTarget = useCallback(
@@ -89,17 +124,26 @@ export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChan
       if (!mobile) return 0;
       return f === 'left' ? (W + G) / 2 : -(W + G) / 2;
     },
-    [mobile],
+    [mobile, W, G],
   );
-  const moveCam = useCallback(
-    (t: number, f: Focus, instant = false) => {
-      animate(camX, camTarget(t, f), instant || reduce ? { duration: 0 } : { type: 'spring', stiffness: 120, damping: 22 });
-    },
-    [camX, camTarget, reduce],
-  );
+  const camX = useMotionValue(camTarget(0, 'right'));
+  const camEm = useEm(camX);
+  const firstCam = useRef(true);
   useLayoutEffect(() => {
-    if (!flip) moveCam(turned, focus);
-  }, [turned, focus, flip, moveCam]);
+    if (flip) return;
+    animate(camX, camTarget(turned, focus), firstCam.current ? { duration: 0 } : mp.cam);
+    firstCam.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turned, focus, flip, camTarget]);
+
+  // --- qué hay en cada pila -------------------------------------------
+  const leftCount = flip ? (flip.dir === 1 ? turned : turned - 1) : turned;
+  const rightFirst = flip ? (flip.dir === 1 ? turned + 1 : turned) : turned;
+  const rightCount = S - rightFirst;
+  const tL = leftThickness(leftCount);
+  const tR = rightThickness(rightCount);
+  const leftTop = leftCount > 0 ? sheets[leftCount - 1]?.back : null;
+  const rightTop = rightFirst < S ? sheets[rightFirst]?.front : null;
 
   // --- sombra que proyecta la hoja mientras gira -------------------------
   useMotionValueEvent(progress, 'change', (p) => {
@@ -115,97 +159,75 @@ export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChan
     }
   });
 
-  // --- anunciar la página ----------------------------------------------
-  const label =
-    turned === 0
-      ? sheets[0].front.label
-      : mobile
-        ? (focus === 'left' ? sheets[turned - 1].back : sheets[turned].front).label
-        : `${sheets[turned - 1].back.label} · ${sheets[turned].front.label}`;
-  useEffect(() => onPageChange?.(label), [label, onPageChange]);
-
   // --- pasar hojas -----------------------------------------------------
   const startFlip = useCallback(
-    (dir: 1 | -1) => {
-      const sheet = dir === 1 ? turned : turned - 1;
+    (from: number, dir: 1 | -1) => {
       progress.set(dir === 1 ? 0 : 1);
-      setFlip({ sheet, dir });
+      setFlip({ sheet: dir === 1 ? from : from - 1, dir });
       busy.current = true;
-    },
-    [turned, progress],
-  );
-
-  const finishFlip = useCallback(
-    (dir: 1 | -1, completed: boolean) => {
-      setFlip(null);
-      busy.current = false;
-      if (completed) {
-        setTurned((t) => t + dir);
-        setFocus(dir === 1 ? 'left' : 'right');
-      }
-      progress.set(0);
     },
     [progress],
   );
 
-  const runFlip = useCallback(
-    async (dir: 1 | -1, duration = 0.95) => {
-      startFlip(dir);
-      // la cámara se mueve al abrir o cerrar la tapa
-      const nextTurned = turned + dir;
-      animate(camX, camTarget(nextTurned, dir === 1 ? 'left' : 'right'), reduce ? { duration: 0 } : { duration: duration * 1.05, ease: [0.4, 0, 0.2, 1] });
-      await animate(progress, dir === 1 ? 1 : 0, reduce ? { duration: 0 } : { duration, ease: [0.42, 0.02, 0.2, 1] });
-      finishFlip(dir, true);
+  const endFlip = useCallback(
+    (from: number, dir: 1 | -1, completed: boolean, nextFocus?: Focus) => {
+      if (completed) setTurned(from + dir);
+      if (nextFocus) setFocus(nextFocus);
+      setFlip(null);
+      progress.set(0);
+      busy.current = false;
     },
-    [startFlip, finishFlip, progress, camX, camTarget, turned, reduce],
+    [progress],
+  );
+
+  /** Pasa una hoja con animación completa (botones, teclado, índice). */
+  const animateFlip = useCallback(
+    async (dir: 1 | -1, quick = false) => {
+      const from = turnedRef.current;
+      const nextFocus: Focus = dir === 1 ? 'left' : 'right';
+      startFlip(from, dir);
+      // espera a que la hoja exista en pantalla antes de moverla
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const t = quick ? mp.hojear : mp.flip;
+      animate(camX, camTarget(from + dir, nextFocus), { duration: t.duration * 1.05, ease: [0.4, 0, 0.2, 1] });
+      await animate(progress, dir === 1 ? 1 : 0, t);
+      endFlip(from, dir, true, nextFocus);
+    },
+    [startFlip, endFlip, camX, camTarget, progress, mp],
   );
 
   const next = useCallback(() => {
     if (busy.current) return;
-    if (mobile && turned > 0 && focus === 'left') return setFocus('right');
-    if (turned < maxTurned) runFlip(1);
-  }, [mobile, turned, focus, maxTurned, runFlip]);
+    if (mobile && turnedRef.current > 0 && focus === 'left') return setFocus('right');
+    if (turnedRef.current < maxTurned) animateFlip(1);
+  }, [mobile, focus, maxTurned, animateFlip]);
 
   const prev = useCallback(() => {
     if (busy.current) return;
-    if (mobile && turned > 0 && focus === 'right') return setFocus('left');
-    if (turned > 0) runFlip(-1);
-  }, [mobile, turned, focus, runFlip]);
+    if (mobile && turnedRef.current > 0 && focus === 'right') return setFocus('left');
+    if (turnedRef.current > 0) animateFlip(-1);
+  }, [mobile, focus, animateFlip]);
 
+  /** Hojea rápido hasta una hoja (desde el índice). */
   const jumpTo = useCallback(
     async (target: number) => {
       if (busy.current) return;
       target = Math.max(0, Math.min(maxTurned, target));
-      // se pasan las hojas una por una, rápido, como hojeando
-      let t = turned;
-      while (t !== target) {
-        const dir = target > t ? 1 : -1;
-        setTurned(t);
-        await new Promise((r) => requestAnimationFrame(r));
-        await runFlipFrom(t, dir as 1 | -1);
-        t += dir;
+      while (turnedRef.current !== target) {
+        await animateFlip(target > turnedRef.current ? 1 : -1, true);
       }
       setFocus('left');
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [turned, maxTurned],
+    [maxTurned, animateFlip],
   );
-
-  // versión de runFlip que no depende del estado de React (para hojear varias)
-  const runFlipFrom = async (from: number, dir: 1 | -1) => {
-    progress.set(dir === 1 ? 0 : 1);
-    setFlip({ sheet: dir === 1 ? from : from - 1, dir });
-    busy.current = true;
-    animate(camX, camTarget(from + dir, 'left'), reduce ? { duration: 0 } : { duration: 0.45 });
-    await animate(progress, dir === 1 ? 1 : 0, reduce ? { duration: 0 } : { duration: 0.5, ease: [0.4, 0.05, 0.25, 1] });
-    setFlip(null);
-    setTurned(from + dir);
-    busy.current = false;
-  };
 
   // solo en desarrollo: permite congelar la animación para revisarla
   useEffect(() => {
-    if (import.meta.env.DEV) (window as unknown as { __cuaderno: unknown }).__cuaderno = { progress, startFlip };
+    if (import.meta.env.DEV)
+      (window as unknown as { __cuaderno: unknown }).__cuaderno = {
+        progress,
+        startFlip: (dir: 1 | -1) => startFlip(turnedRef.current, dir),
+      };
   }, [progress, startFlip]);
 
   // teclado
@@ -224,7 +246,8 @@ export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChan
     const s = spineRef.current?.getBoundingClientRect();
     const r = rightPageRef.current?.getBoundingClientRect();
     if (!s || !r) return null;
-    return { x: s.left + s.width / 2, w: r.right - (s.left + s.width / 2) };
+    const x = s.left + s.width / 2;
+    return { x, w: r.right - x };
   };
 
   const onPointerDown = (e: RPointerEvent) => {
@@ -235,7 +258,6 @@ export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChan
       id: e.pointerId,
       x0: e.clientX,
       y0: e.clientY,
-      t0: performance.now(),
       lastX: e.clientX,
       lastT: performance.now(),
       vx: 0,
@@ -253,21 +275,22 @@ export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChan
     d.vx = (e.clientX - d.lastX) / Math.max(1, now - d.lastT);
     d.lastX = e.clientX;
     d.lastT = now;
+    const t = turnedRef.current;
 
     if (d.mode === null) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) {
         if (Math.abs(dy) > 12) d.mode = 'none';
         return;
       }
-      if (d.side === 'right' && dx < 0 && turned < maxTurned) {
+      if (d.side === 'right' && dx < 0 && t < maxTurned) {
         d.mode = 'flip';
         d.dir = 1;
-        startFlip(1);
-      } else if (d.side === 'left' && dx > 0 && turned > 0) {
+        startFlip(t, 1);
+      } else if (d.side === 'left' && dx > 0 && t > 0) {
         d.mode = 'flip';
         d.dir = -1;
-        startFlip(-1);
-      } else if (mobile && turned > 0) {
+        startFlip(t, -1);
+      } else if (mobile && t > 0) {
         d.mode = 'pan';
       } else {
         d.mode = 'none';
@@ -275,14 +298,16 @@ export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChan
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
 
-    if (d.mode === 'flip') {
+    if (d.mode === 'flip' && d.dir) {
       const g = spineGeom();
       if (!g) return;
       // la punta de la hoja sigue al dedo: x = lomo + ancho·cos(θ)
       const rel = Math.max(-1, Math.min(1, (e.clientX - g.x) / g.w));
-      progress.set(Math.acos(rel) / Math.PI);
-      const p = progress.get();
-      animate(camX, d.dir === 1 ? camTarget(turned, 'right') + (camTarget(turned + 1, 'left') - camTarget(turned, 'right')) * p : camTarget(turned, 'left') + (camTarget(turned - 1, 'right') - camTarget(turned, 'left')) * (1 - p), { duration: 0 });
+      const p = Math.acos(rel) / Math.PI;
+      progress.set(p);
+      const a = d.dir === 1 ? camTarget(t, 'right') : camTarget(t, 'left');
+      const b = d.dir === 1 ? camTarget(t + 1, 'left') : camTarget(t - 1, 'right');
+      camX.set(a + (b - a) * (d.dir === 1 ? p : 1 - p));
     }
   };
 
@@ -290,6 +315,7 @@ export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChan
     const d = drag.current;
     drag.current = null;
     if (!d || d.id !== e.pointerId) return;
+    const t = turnedRef.current;
     if (d.mode === 'pan') {
       const dx = e.clientX - d.x0;
       if (dx < -30) setFocus('right');
@@ -301,69 +327,89 @@ export function Notebook({ sheets, onPageChange }: { sheets: Sheet[]; onPageChan
     const fling = d.vx * (d.dir === 1 ? -1 : 1) > 0.35;
     const completed = d.dir === 1 ? p > 0.4 || fling : p < 0.6 || fling;
     const target = d.dir === 1 ? (completed ? 1 : 0) : completed ? 0 : 1;
-    const finalTurned = completed ? turned + d.dir : turned;
+    const finalTurned = completed ? t + d.dir : t;
     const finalFocus: Focus = completed ? (d.dir === 1 ? 'left' : 'right') : d.dir === 1 ? 'right' : 'left';
-    animate(camX, camTarget(finalTurned, finalFocus), { type: 'spring', stiffness: 140, damping: 24 });
-    await animate(progress, target, reduce ? { duration: 0 } : { type: 'spring', stiffness: 90, damping: 17, restDelta: 0.001 });
-    finishFlip(d.dir, completed);
+    animate(camX, camTarget(finalTurned, finalFocus), mp.cam);
+    await animate(progress, target, mp.release);
+    endFlip(t, d.dir, completed, finalFocus);
   };
+
+  // --- textos ------------------------------------------------------------
+  const label =
+    turned === 0
+      ? sheets[0].front.label
+      : mobile
+        ? (focus === 'left' ? sheets[turned - 1]?.back : sheets[turned]?.front)?.label
+        : `${sheets[turned - 1]?.back.label} · ${sheets[turned]?.front.label}`;
+
+  const prevLabel =
+    mobile && turned > 0 && focus === 'right'
+      ? 'Página anterior'
+      : turned === 1
+        ? 'Cerrar el cuaderno'
+        : mobile
+          ? 'Página anterior'
+          : 'Hoja anterior';
+  const nextLabel = turned === 0 ? 'Abrir el cuaderno' : mobile ? 'Página siguiente' : 'Pasar la hoja';
+  const atEnd = turned >= maxTurned && (!mobile || focus === 'right');
 
   // --- dibujo ------------------------------------------------------------
   const zTop = Math.max(tL, tR, rightThickness(S)) + 0.45;
   const leaf = flip ? sheets[flip.sheet] : null;
-  // la hoja sale de encima de la pila derecha y llega encima de la izquierda
-  const zFrom = tR;
-  const zTo = tL;
+
+  const bookVars = {
+    width: `${2 * W + G}em`,
+    height: `${H}em`,
+    '--W': `${W}em`,
+    '--H': `${H}em`,
+    '--pitch': `${dims.PITCH}em`,
+  } as CSSProperties;
 
   return (
-    <NotebookContext.Provider value={{ jumpTo }}>
-      <div className="stage" style={{ fontSize: `${fs}px` }} data-mobile={mobile || undefined}>
-        <motion.div className="camera" style={{ translateX: camEm }}>
-          <div
-            className="book"
-            style={{ width: `${2 * W + G}em`, height: `${H}em` }}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
-          >
-            <div className="book__shadow" />
-            <Stack ref={castLeft} side="left" thickness={tL} top={leftTop?.node} board={leftCount > 0} />
-            <div className="book__spine" ref={spineRef} style={{ left: `${W}em`, width: `${G}em` }} />
-            <div className="book__right-ref" ref={rightPageRef} style={{ left: `${W + G}em`, width: `${W}em` }} />
-            <Stack ref={castRight} side="right" thickness={tR} top={rightTop?.node} board />
-            {leaf && flip && (
-              <Leaf
-                key={`${flip.sheet}-${flip.dir}`}
-                front={leaf.front.node}
-                back={leaf.back.node}
-                progress={progress}
-                zFrom={zFrom}
-                zTo={zTo}
-              />
-            )}
-            <Spiral z={zTop} />
-          </div>
-        </motion.div>
-      </div>
-      <nav className="controls" aria-label="Hojas del cuaderno">
-        <button className="controls__btn" type="button" onClick={prev} disabled={turned === 0 && !flip}>
-          {mobile && turned > 0 && focus === 'right' ? 'Página anterior' : turned === 1 && (!mobile || focus === 'left') ? 'Cerrar el cuaderno' : 'Hoja anterior'}
-        </button>
-        <p className="controls__label" aria-live="polite">
-          {label}
-        </p>
-        <button className="controls__btn controls__btn--main" type="button" onClick={next} disabled={turned >= maxTurned && (!mobile || focus === 'right')}>
-          {turned === 0 ? 'Abrir el cuaderno' : mobile && focus === 'left' ? 'Página siguiente' : 'Pasar la hoja'}
-        </button>
-      </nav>
-    </NotebookContext.Provider>
+    <DimsContext.Provider value={dims}>
+      <NotebookContext.Provider value={{ jumpTo }}>
+        <div className="stage" style={{ fontSize: `${fs}px` }} data-libreta={mobile || undefined}>
+          <motion.div className="camera" style={{ translateX: camEm }}>
+            <div
+              className="book"
+              style={bookVars}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+            >
+              <div className="book__shadow" />
+              <Stack ref={castLeft} side="left" thickness={tL} top={leftTop?.node} board={leftCount > 0} />
+              <div className="book__spine" ref={spineRef} style={{ left: `${W}em`, width: `${G}em` }} />
+              <div className="book__right-ref" ref={rightPageRef} style={{ left: `${W + G}em`, width: `${W}em` }} />
+              <Stack ref={castRight} side="right" thickness={tR} top={rightTop?.node} board />
+              {leaf && flip && (
+                <Leaf
+                  key={`${flip.sheet}-${flip.dir}`}
+                  front={leaf.front.node}
+                  back={leaf.back.node}
+                  progress={progress}
+                  zFrom={tR}
+                  zTo={tL}
+                  bend={mp.bend}
+                />
+              )}
+              <Spiral z={zTop} />
+            </div>
+          </motion.div>
+        </div>
+        <nav className="controls" aria-label="Hojas del cuaderno">
+          <button className="controls__btn" type="button" onClick={prev} disabled={turned === 0}>
+            {prevLabel}
+          </button>
+          <p className="controls__label" aria-live="polite">
+            {label}
+          </p>
+          <button className="controls__btn controls__btn--main" type="button" onClick={next} disabled={atEnd}>
+            {nextLabel}
+          </button>
+        </nav>
+      </NotebookContext.Provider>
+    </DimsContext.Provider>
   );
-}
-
-/** motion no conoce "em" para x, así que se arma el texto a mano. */
-function useEmTemplate(v: ReturnType<typeof useMotionValue<number>>) {
-  const out = useMotionValue(`${v.get()}em`);
-  useMotionValueEvent(v, 'change', (n) => out.set(`${n}em`));
-  return out;
 }

@@ -1,5 +1,5 @@
 import { forwardRef, type ReactNode } from 'react';
-import { G, H, W } from './geometry';
+import { useDims } from './geometry';
 
 type Props = {
   side: 'left' | 'right';
@@ -15,6 +15,7 @@ type Props = {
  * su contenido; el canto se dibuja como un costado en 3D.
  */
 export const Stack = forwardRef<HTMLDivElement, Props>(function Stack({ side, thickness, top, board }, castRef) {
+  const { W, H, G } = useDims();
   const x = side === 'left' ? 0 : W + G;
   if (thickness <= 0) return null;
   return (
