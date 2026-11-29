@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/data/hojas.tsx","./src/data/recetas.ts","./src/notebook/leaf.tsx","./src/notebook/notebook.tsx","./src/notebook/spiral.tsx","./src/notebook/stack.tsx","./src/notebook/geometry.ts","./src/pages/otras.tsx","./src/pages/paper.tsx","./src/pages/receta.tsx","./vite.config.ts"],"version":"5.8.3"}

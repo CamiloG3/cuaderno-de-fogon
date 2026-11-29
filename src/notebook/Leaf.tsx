@@ -1,0 +1,107 @@
+import { useCallback, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useMotionValueEvent, type MotionValue } from 'motion/react';
+import { G, H, W } from './geometry';
+
+/** Franjas en que se parte la hoja para poder curvarla. */
+const N = 14;
+const SW = W / N;
+const WEIGHT_TOTAL = (N * (N - 1)) / 2;
+const RAD = Math.PI / 180;
+
+type Props = {
+  front: ReactNode;
+  back: ReactNode;
+  /** 0 = hoja acostada a la derecha, 1 = acostada a la izquierda */
+  progress: MotionValue<number>;
+  /** altura (em) de la pila de donde sale y a donde llega */
+  zFrom: number;
+  zTo: number;
+  /** grados que se curva la punta de la hoja a mitad de camino */
+  bend?: number;
+};
+
+/**
+ * Una hoja que gira sobre el espiral. Se arma con N franjas encadenadas:
+ * cada franja gira un poco más que la anterior, y así el papel se curva
+ * como cuando uno lo levanta de la esquina. Cada franja tiene su cara de
+ * frente y su cara de atrás; se muestra la que mira hacia uno.
+ */
+export function Leaf({ front, back, progress, zFrom, zTo, bend = 34 }: Props) {
+  const pivot = useRef<HTMLDivElement>(null);
+  const slices = useRef<(HTMLDivElement | null)[]>([]);
+  const fronts = useRef<(HTMLDivElement | null)[]>([]);
+  const backs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const apply = useCallback(
+    (p: number) => {
+      const theta = -180 * p;
+      const b = bend * Math.sin(Math.PI * p);
+      const z = zFrom + (zTo - zFrom) * p + 0.05;
+      if (pivot.current) pivot.current.style.transform = `translateZ(${z}em) rotateY(${theta}deg)`;
+      let phi = theta;
+      for (let k = 0; k < N; k++) {
+        const d = k === 0 ? 0 : (b * k) / WEIGHT_TOTAL;
+        phi += d;
+        const s = slices.current[k];
+        const f = fronts.current[k];
+        const bk = backs.current[k];
+        if (!s || !f || !bk) continue;
+        s.style.transform = `rotateY(${d}deg)`;
+        const c = Math.cos(phi * RAD);
+        const showFront = c >= 0;
+        f.style.visibility = showFront ? 'visible' : 'hidden';
+        bk.style.visibility = showFront ? 'hidden' : 'visible';
+        // la luz viene de arriba: entre más parada está la franja, más oscura
+        const shade = (1 - Math.abs(c)) * 0.34;
+        (showFront ? f : bk).style.setProperty('--shade', shade.toFixed(3));
+      }
+    },
+    [bend, zFrom, zTo],
+  );
+
+  useLayoutEffect(() => apply(progress.get()), [apply, progress]);
+  useMotionValueEvent(progress, 'change', apply);
+
+  const renderSlice = (k: number): ReactNode => {
+    if (k >= N) return null;
+    return (
+      <div
+        className="leaf__slice"
+        ref={(el) => {
+          slices.current[k] = el;
+        }}
+        style={{ left: `${k === 0 ? G / 2 : SW}em`, width: `${SW}em` }}
+      >
+        <div
+          className="leaf__face"
+          ref={(el) => {
+            fronts.current[k] = el;
+          }}
+        >
+          <div className="leaf__content" style={{ left: `${-k * SW}em` }}>
+            {front}
+          </div>
+        </div>
+        <div
+          className="leaf__face leaf__face--back"
+          ref={(el) => {
+            backs.current[k] = el;
+          }}
+        >
+          <div className="leaf__content" style={{ left: `${-(W - (k + 1) * SW)}em` }}>
+            {back}
+          </div>
+        </div>
+        {renderSlice(k + 1)}
+      </div>
+    );
+  };
+
+  return (
+    <div className="leaf" aria-hidden="true">
+      <div className="leaf__pivot" ref={pivot} style={{ left: `${W + G / 2}em`, height: `${H}em` }}>
+        {renderSlice(0)}
+      </div>
+    </div>
+  );
+}

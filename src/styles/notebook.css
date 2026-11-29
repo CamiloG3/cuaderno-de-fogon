@@ -1,0 +1,232 @@
+/* ---------- escena 3D ---------- */
+.stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  perspective: 160em;
+  perspective-origin: 50% 30%;
+  display: flex;
+  align-items: center;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.camera {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  transform-style: preserve-3d;
+}
+
+.book {
+  position: relative;
+  flex: none;
+  transform-style: preserve-3d;
+  /* el cuaderno está acostado sobre la mesa y lo vemos un poco desde arriba */
+  transform: rotateX(9deg);
+  transform-origin: 50% 50%;
+  cursor: grab;
+}
+
+.book:active {
+  cursor: grabbing;
+}
+
+/* sombra del cuaderno sobre el mantel */
+.book__shadow {
+  position: absolute;
+  inset: 0.6em -0.4em -1.2em;
+  background: rgba(0, 0, 0, 0.45);
+  filter: blur(1.4em);
+  border-radius: 1em;
+  transform: translateZ(-0.05em);
+}
+
+.book__spine,
+.book__right-ref {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ---------- pilas de hojas ---------- */
+.stack {
+  position: absolute;
+  top: 0;
+  transform-style: preserve-3d;
+}
+
+.stack__board {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.03) 0 2px, transparent 2px 5px),
+    var(--carton);
+}
+
+.stack__board--right {
+  border-radius: 0 0.5em 0.5em 0;
+}
+
+.stack__board--left {
+  border-radius: 0.5em 0 0 0.5em;
+}
+
+/* canto de las hojas: líneas finas de papel y el cartón abajo */
+.stack__edge {
+  position: absolute;
+  left: 0.3em;
+  right: 0.3em;
+  top: 100%;
+  transform-origin: 50% 0;
+  background:
+    linear-gradient(to bottom, transparent calc(100% - 0.22em), #8f8a7f calc(100% - 0.22em)),
+    repeating-linear-gradient(to bottom, #f4f5f1 0 1px, #d5d8d2 1px 2px);
+}
+
+.stack--left .stack__edge {
+  right: 0;
+}
+
+.stack--right .stack__edge {
+  left: 0;
+}
+
+.stack__top {
+  position: absolute;
+  inset: 0;
+}
+
+/* sombra que deja la hoja que va girando */
+.stack__cast {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stack--right .stack__cast {
+  left: 0;
+  background: linear-gradient(90deg, rgba(10, 20, 16, 0.55), rgba(10, 20, 16, 0.12) 70%, transparent);
+}
+
+.stack--left .stack__cast {
+  right: 0;
+  background: linear-gradient(-90deg, rgba(10, 20, 16, 0.55), rgba(10, 20, 16, 0.12) 70%, transparent);
+}
+
+/* ---------- la hoja que gira ---------- */
+.leaf,
+.leaf__pivot,
+.leaf__slice {
+  position: absolute;
+  top: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.leaf {
+  inset: 0;
+}
+
+.leaf__pivot {
+  width: 0;
+  transform-origin: 0 50%;
+}
+
+.leaf__slice {
+  height: 100%;
+  transform-origin: 0 50%;
+}
+
+.leaf__face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* un pelito más ancha para que no se vean rayas entre franjas */
+  width: calc(100% + 0.1em);
+  height: 100%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.leaf__face--back {
+  transform: rotateY(180deg);
+}
+
+.leaf__content {
+  position: absolute;
+  top: 0;
+  width: 35em;
+  height: 45.5em;
+}
+
+/* ---------- espiral ---------- */
+.spiral {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.spiral--shadow {
+  filter: blur(0.12em);
+}
+
+.ring {
+  position: absolute;
+  overflow: visible;
+}
+
+/* ---------- controles ---------- */
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+.controls__label {
+  margin: 0;
+  min-width: 14em;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--mesa-suave);
+  order: 0;
+}
+
+.controls__btn {
+  font-weight: 600;
+  font-size: 0.9rem;
+  border-radius: 999px;
+  padding: 9px 18px;
+  cursor: pointer;
+  border: 2px solid var(--mesa-suave);
+  background: transparent;
+  color: var(--mesa-texto);
+}
+
+.controls__btn--main {
+  background: var(--mesa-texto);
+  color: var(--hule);
+  border-color: var(--mesa-texto);
+}
+
+.controls__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (max-width: 560px) {
+  .controls__label {
+    order: -1;
+    width: 100%;
+  }
+}

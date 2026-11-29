@@ -1,0 +1,653 @@
+/* Todo en em: el cuaderno escala con la pantalla. Un cuadro = una línea escrita. */
+.paper,
+.board {
+  --g: 1.5em;
+  --pitch: calc(45.5em / 21);
+}
+
+/* ---------- hoja de papel ---------- */
+.paper {
+  position: absolute;
+  top: 0.3em;
+  bottom: 0.3em;
+  overflow: hidden;
+  color: var(--tinta);
+  font-family: var(--mano);
+  font-size: 1em;
+  line-height: var(--g);
+  background-color: var(--papel);
+  background-image:
+    linear-gradient(var(--cuadro) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cuadro) 1px, transparent 1px);
+  background-size: var(--g) var(--g);
+  background-position: 0 0.4em;
+}
+
+.paper--right {
+  left: 0;
+  right: 0.3em;
+  border-radius: 0 0.3em 0.3em 0;
+}
+
+.paper--left {
+  left: 0.3em;
+  right: 0;
+  border-radius: 0.3em 0 0 0.3em;
+}
+
+/* margen rojo */
+.paper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--margen);
+  opacity: 0.7;
+}
+
+.paper--right::before {
+  left: 3.4em;
+}
+
+.paper--left::before {
+  left: 2.2em;
+}
+
+/* el papel se oscurece un poco donde se curva hacia el espiral */
+.paper::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2.4em;
+  pointer-events: none;
+}
+
+.paper--right::after {
+  left: 0;
+  background: linear-gradient(90deg, rgba(40, 50, 45, 0.16), transparent);
+}
+
+.paper--left::after {
+  right: 0;
+  background: linear-gradient(-90deg, rgba(40, 50, 45, 0.16), transparent);
+}
+
+/* huecos del espiral: coinciden con las argollas */
+.paper__holes {
+  position: absolute;
+  top: -0.3em;
+  bottom: -0.3em;
+  width: 0.7em;
+  background-image: radial-gradient(ellipse 0.3em 0.24em at 50% 50%, rgba(20, 36, 30, 0.78) 88%, transparent 100%);
+  background-size: 100% var(--pitch);
+  background-repeat: repeat-y;
+  z-index: 1;
+}
+
+.paper--right .paper__holes {
+  left: calc(0.95em - 0.35em);
+}
+
+.paper--left .paper__holes {
+  right: calc(0.95em - 0.35em);
+}
+
+.paper__body {
+  position: absolute;
+  inset: calc(var(--g) * 1.3) 1.8em calc(var(--g) * 1.6) 4.1em;
+}
+
+.paper--left .paper__body {
+  inset: calc(var(--g) * 1.3) 3em calc(var(--g) * 1.6) 2.9em;
+}
+
+.paper__body > p {
+  margin: 0;
+}
+
+.paper__body > p + p {
+  margin-top: var(--g);
+}
+
+.paper__fecha {
+  position: absolute;
+  top: 0.55em;
+  right: 2em;
+  font-family: var(--imprenta);
+  font-size: 0.72em;
+  color: var(--impreso);
+  display: flex;
+  align-items: baseline;
+  gap: 0.4em;
+  z-index: 1;
+}
+
+.paper--left .paper__fecha {
+  right: 3em;
+}
+
+.paper__fecha span {
+  display: inline-block;
+  min-width: 7em;
+  font-family: var(--mano);
+  font-size: 1.35em;
+  color: var(--tinta);
+  border-bottom: 1px solid var(--impreso);
+  padding: 0 0.3em;
+  line-height: 1.2;
+}
+
+.paper__folio {
+  position: absolute;
+  bottom: 0.55em;
+  font-family: var(--imprenta);
+  font-size: 0.72em;
+  color: var(--impreso);
+}
+
+.paper--right .paper__folio {
+  right: 2.5em;
+}
+
+.paper--left .paper__folio {
+  left: 3.6em;
+}
+
+/* pestaña de región, en el borde exterior */
+.paper__tab {
+  position: absolute;
+  width: 1.7em;
+  min-height: 8em;
+  padding: 0.8em 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  font-family: var(--imprenta);
+  font-weight: 600;
+  font-size: 0.72em;
+  line-height: 1;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.paper--right .paper__tab {
+  right: 0;
+  border-radius: 0.3em 0 0 0.3em;
+}
+
+.paper--left .paper__tab {
+  left: 0;
+  transform: rotate(180deg);
+  border-radius: 0.3em 0 0 0.3em;
+}
+
+/* oscurecimiento cuando la hoja se levanta (lo maneja la animación) */
+.shade {
+  position: absolute;
+  inset: 0;
+  background: #0c1a15;
+  opacity: var(--shade, 0);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ---------- contenido escrito ---------- */
+.titulo {
+  font-family: var(--mano);
+  font-weight: 700;
+  font-size: 2.5em;
+  line-height: 1.2;
+  margin: 0.3em 0 0;
+  text-wrap: balance;
+}
+
+.titulo span {
+  background: linear-gradient(var(--rojo), var(--rojo)) 0 92% / 100% 2px no-repeat;
+}
+
+.titulo--chico {
+  font-size: 1.9em;
+  margin-top: 0;
+}
+
+.titulo--medio {
+  font-size: 1.85em;
+}
+
+.apodo {
+  margin: 0 0 var(--g);
+  color: var(--lapiz);
+  font-weight: 300;
+}
+
+.lugar {
+  margin: 0;
+  font-weight: 700;
+}
+
+.lapiz {
+  color: var(--lapiz);
+  font-weight: 300;
+  margin: 0;
+}
+
+.subt {
+  font-weight: 700;
+  font-size: 1.1em;
+  margin: var(--g) 0 0;
+}
+
+.subt--primero {
+  margin-top: 0;
+}
+
+.subt u {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.3em;
+}
+
+.subt .lapiz {
+  font-size: 0.9em;
+}
+
+.cabeza {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13em;
+  gap: 0 1.1em;
+  align-items: start;
+  margin-top: 0.3em;
+}
+
+.cabeza p {
+  margin: 0;
+}
+
+.ingr {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 1.6em;
+  font-size: 0.94em;
+}
+
+.ingr li {
+  break-inside: avoid;
+  padding-left: 1em;
+  position: relative;
+}
+
+.ingr li::before {
+  content: '–';
+  position: absolute;
+  left: 0;
+}
+
+.cant {
+  font-weight: 700;
+}
+
+.foto {
+  position: relative;
+  margin: 0.2em 0 0;
+  transform: rotate(2.5deg);
+}
+
+.foto img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 0.45em solid #fff;
+  border-bottom-width: 0.6em;
+  box-shadow: 0 0.2em 0.5em rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.foto .cinta {
+  top: -0.6em;
+  left: 50%;
+  margin-left: -2.8em;
+  transform: rotate(-5deg);
+}
+
+.credito {
+  margin-top: 0.3em;
+  font-family: var(--imprenta);
+  font-size: 0.6em;
+  line-height: 1.3;
+  color: var(--impreso);
+}
+
+.credito a {
+  color: inherit;
+}
+
+.mancha {
+  position: absolute;
+  width: 9em;
+  height: 7em;
+  left: 52%;
+  bottom: 6%;
+  border-radius: 47% 53% 61% 39% / 45% 52% 48% 55%;
+  background: radial-gradient(closest-side, rgba(214, 168, 72, 0.22), rgba(214, 168, 72, 0.1) 70%, transparent);
+  pointer-events: none;
+}
+
+.pasos {
+  margin: calc(var(--g) * 0.5) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+  font-size: 0.96em;
+}
+
+.pasos li {
+  counter-increment: paso;
+  position: relative;
+  padding-left: 1.7em;
+  margin-bottom: calc(var(--g) * 0.5);
+}
+
+.pasos li::before {
+  content: counter(paso) '.';
+  position: absolute;
+  left: 0;
+  font-weight: 700;
+}
+
+s {
+  text-decoration-color: var(--rojo);
+  text-decoration-thickness: 2px;
+  color: var(--lapiz);
+}
+
+.corr {
+  color: var(--rojo);
+  font-weight: 700;
+}
+
+/* el secreto, escrito en un pedazo de bolsa de pan */
+.secreto-wrap {
+  position: relative;
+  margin: calc(var(--g) * 0.6) 0 calc(var(--g) * 0.6) -0.4em;
+}
+
+.secreto {
+  padding: 1.2em 1.3em 1em;
+  max-width: 19em;
+  background: var(--kraft);
+  color: var(--kraft-tinta);
+  transform: rotate(-2.2deg);
+  clip-path: polygon(0 4%, 8% 0, 22% 3%, 40% 0, 63% 4%, 80% 1%, 100% 3%, 98% 38%, 100% 70%, 97% 100%, 70% 97%, 45% 100%, 20% 96%, 2% 100%, 0 64%, 3% 32%);
+}
+
+.secreto p {
+  margin: 0;
+  font-family: var(--abuela);
+  font-size: 1.65em;
+  line-height: 1.05;
+}
+
+.secreto small {
+  display: block;
+  margin-top: 0.5em;
+  font-family: var(--abuela);
+  font-size: 1.2em;
+}
+
+.cinta {
+  position: absolute;
+  width: 5.6em;
+  height: 1.55em;
+  background: rgba(236, 226, 190, 0.85);
+  z-index: 2;
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 4% 96%, 0 50%);
+}
+
+.secreto-wrap .cinta {
+  top: -0.5em;
+  left: 30%;
+  transform: rotate(4deg);
+}
+
+.firma {
+  margin: calc(var(--g) * 0.5) 0 0;
+  text-align: right;
+}
+
+.receta .paper__body > .lapiz {
+  margin: 0;
+}
+
+/* ---------- tapa ---------- */
+.board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.board--front {
+  border-radius: 0 0.5em 0.5em 0;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.18), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 4px),
+    var(--tapa);
+  color: var(--tapa-tinta);
+  box-shadow: inset -0.15em 0 0 rgba(0, 0, 0, 0.12);
+}
+
+.portada__estampado {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--tapa-tinta);
+  opacity: 0.9;
+}
+
+.etiqueta {
+  position: absolute;
+  left: 4.6em;
+  right: 3.4em;
+  top: 13em;
+  padding: 1.4em 1.6em 1.1em;
+  background: var(--papel);
+  border-radius: 0.6em;
+  box-shadow:
+    0 0 0 0.35em var(--tapa-tinta),
+    0 0.3em 0.8em rgba(0, 0, 0, 0.25);
+  display: grid;
+  gap: 0.6em;
+}
+
+.etiqueta__campo {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  border-bottom: 1px solid var(--impreso);
+  padding-bottom: 0.1em;
+}
+
+.etiqueta__campo span {
+  font-family: var(--imprenta);
+  font-size: 0.78em;
+  color: var(--impreso);
+  min-width: 4.4em;
+}
+
+.etiqueta__campo strong,
+.etiqueta__campo em {
+  font-family: var(--mano);
+  color: var(--tinta);
+  font-style: normal;
+}
+
+.etiqueta__titulo {
+  font-weight: 700;
+  font-size: 2.3em;
+  line-height: 1.15;
+}
+
+.etiqueta__campo em {
+  font-size: 1.35em;
+}
+
+.portada__marca {
+  position: absolute;
+  right: 2.4em;
+  bottom: 1.6em;
+  margin: 0;
+  padding: 0.35em 0.8em;
+  background: var(--tapa-tinta);
+  color: var(--tapa);
+  font-family: var(--imprenta);
+  font-weight: 800;
+  font-size: 0.8em;
+  border-radius: 0.3em;
+}
+
+.board--inside {
+  border-radius: 0.5em 0 0 0.5em;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.03) 0 2px, transparent 2px 5px),
+    var(--carton);
+}
+
+.nota-indice {
+  position: absolute;
+  left: 3em;
+  right: 4.4em;
+  top: 5em;
+  padding: 2em 2em 1em 2.2em;
+  color: var(--tinta);
+  font-family: var(--mano);
+  line-height: 1.5em;
+  background-color: var(--papel);
+  background-image:
+    linear-gradient(var(--cuadro) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cuadro) 1px, transparent 1px);
+  background-size: 1.5em 1.5em;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 0.15em 0.4em rgba(0, 0, 0, 0.18);
+}
+
+.cinta--a {
+  top: -0.6em;
+  left: -1em;
+  transform: rotate(-30deg);
+}
+
+.cinta--b {
+  top: -0.6em;
+  right: -1em;
+  transform: rotate(28deg);
+}
+
+.indice {
+  list-style: none;
+  margin: 1em 0 0;
+  padding: 0;
+}
+
+.indice li + li {
+  margin-top: 0.6em;
+}
+
+.indice button {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  width: 100%;
+  font-family: var(--mano);
+  font-size: 1.15em;
+  color: var(--tinta);
+}
+
+.indice__puntos {
+  flex: 1;
+  border-bottom: 2px dotted var(--lapiz);
+  transform: translateY(-0.3em);
+}
+
+.indice button small {
+  color: var(--lapiz);
+  font-weight: 300;
+  font-size: 0.85em;
+}
+
+.indice button:hover .indice__nombre,
+.indice button:focus-visible .indice__nombre {
+  text-decoration: underline;
+  text-decoration-color: var(--rojo);
+}
+
+.board__pertenece {
+  position: absolute;
+  left: 3em;
+  bottom: 3em;
+  margin: 0;
+  font-family: var(--imprenta);
+  font-size: 0.8em;
+  color: #4d4a43;
+}
+
+.board__pertenece span {
+  font-family: var(--mano);
+  font-size: 1.5em;
+  color: var(--tinta);
+  border-bottom: 1px solid #6e6a61;
+  padding: 0 0.3em;
+}
+
+/* ---------- presentación e invitación ---------- */
+.flecha-dibujada {
+  position: absolute;
+  right: 0.5em;
+  bottom: 2.5em;
+  width: 7em;
+  color: var(--rojo);
+  transform: rotate(8deg);
+}
+
+.vacia {
+  display: flex;
+  flex-direction: column;
+  gap: var(--g);
+  padding-top: calc(var(--g) * 3);
+}
+
+.vacia p,
+.vacia h2 {
+  margin: 0;
+}
+
+.btn-tinta {
+  font-family: var(--imprenta);
+  font-weight: 600;
+  font-size: 0.9em;
+  border-radius: 999px;
+  padding: 0.55em 1.1em;
+  cursor: pointer;
+  border: 2px solid var(--tinta);
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+.btn-tinta:hover {
+  background: var(--tinta-oscura);
+}
+
+.aviso {
+  font-family: var(--imprenta);
+  font-size: 0.8em;
+  color: var(--lapiz);
+  min-height: 1.2em;
+}

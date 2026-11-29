@@ -1,0 +1,102 @@
+/*
+ * Cuaderno de fogón: un cuaderno argollado abierto sobre un mantel de hule.
+ * El color y la letra salen de los objetos reales: bolígrafo azul, esfero rojo,
+ * grafito, papel cuadriculado, papel de bolsa de pan, cinta de enmascarar.
+ */
+:root {
+  color-scheme: light;
+  --hule: #23463e;
+  --hule-claro: #2d564c;
+  --papel: #fbfcf9;
+  --cuadro: #cfdfe8;
+  --margen: #e47b7b;
+  --tinta: #22409a;
+  --tinta-oscura: #18307a;
+  --rojo: #c8343a;
+  --lapiz: #5d636b;
+  --kraft: #c9a77a;
+  --kraft-tinta: #3b3024;
+  --impreso: #7d93a3;
+  --tapa: #e2ac2c;
+  --tapa-tinta: #1c2f6b;
+  --carton: #b9b4a8;
+  --mesa-texto: #e9efe9;
+  --mesa-suave: #b9cdc5;
+  --foco: #f2c84b;
+
+  --mano: 'Kalam', 'Comic Sans MS', cursive;
+  --abuela: 'Nanum Pen Script', 'Kalam', cursive;
+  --imprenta: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.35) 100%),
+    repeating-linear-gradient(45deg, transparent 0 14px, rgba(255, 255, 255, 0.025) 14px 28px),
+    repeating-linear-gradient(-45deg, transparent 0 14px, rgba(0, 0, 0, 0.05) 14px 28px),
+    var(--hule);
+  background-attachment: fixed;
+  color: var(--mesa-texto);
+  font-family: var(--imprenta);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.mesa {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding-top: max(14px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+}
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+
+.cabecera h1 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
+
+.cabecera p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--mesa-suave);
+}
+
+@media (max-width: 860px) {
+  .cabecera p {
+    display: none;
+  }
+}
