@@ -23,6 +23,8 @@ export type Receta = {
   deQuien?: string;
   acompana?: string;
   tiempo?: string;
+  /** cuándo se cocina en la casa */
+  ocasion?: 'diario' | 'domingo' | 'fiesta';
   autor: string;
   relacion?: string;
 };
@@ -81,6 +83,7 @@ export const recetas: Receta[] = [
     deQuien: 'el secreto de la abuela',
     acompana: 'arroz blanco, aguacate y ají',
     tiempo: '1 hora y media, más o menos',
+    ocasion: 'domingo',
     autor: 'Laura M.',
     relacion: 'nieta de Rosalba',
   },
@@ -125,6 +128,7 @@ export const recetas: Receta[] = [
     deQuien: 'lo que siempre repite mi papá',
     acompana: 'arroz blanco y aguacate',
     tiempo: '1 hora y 15 minutos',
+    ocasion: 'fiesta',
     autor: 'Andrés P.',
     relacion: 'hijo de Hernando',
   },

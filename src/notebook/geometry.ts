@@ -1,30 +1,25 @@
 import { createContext, useContext, type ReactNode } from 'react';
 
 /**
- * Medidas del cuaderno en "em". El tamaño de letra del cuaderno se calcula
- * según la pantalla, así todo (papel, letra, argollas) escala junto.
+ * Medidas del libro en "em". El tamaño de letra del libro se calcula según
+ * la pantalla, así todo (papel, letra, tapas) escala junto.
  *
- * En computador es un cuaderno grande abierto a doble página.
- * En celular es una libreta de bolsillo: hojas más angostas y altas,
+ * En computador es un libro de tapa dura abierto a doble página.
+ * En celular es un recetario de bolsillo: hojas más angostas y altas,
  * para que la letra quede grande, y cada receta ocupa más páginas.
  */
 export type Dims = {
-  W: number; // ancho de una tapa / hoja
-  H: number; // alto
-  G: number; // espacio del espiral entre las dos hojas
-  RINGS: number; // argollas del espiral
-  PITCH: number;
+  W: number; // ancho de la tapa (la hoja de papel es un poco más pequeña)
+  H: number; // alto de la tapa
+  G: number; // ancho del lomo entre las dos páginas
 };
 
-const make = (W: number, H: number, G: number, RINGS: number): Dims => ({ W, H, G, RINGS, PITCH: H / RINGS });
+export const CUADERNO: Dims = { W: 35, H: 45.5, G: 0.6 };
+export const LIBRETA: Dims = { W: 23, H: 44, G: 0.5 };
 
-export const CUADERNO = make(35, 45.5, 2.6, 21);
-export const LIBRETA = make(23, 44, 2.2, 19);
-
-export const HOLE_INSET = 0.95; // distancia del hueco al borde del lomo
-export const SHEET_T = 0.09; // grosor visual de cada hoja
-export const BOARD_T = 0.22; // grosor de la tapa de cartón
-export const EXTRA_T = 0.35; // hojas en blanco al final del cuaderno
+export const SHEET_T = 0.08; // grosor visual de cada hoja
+export const BOARD_T = 0.32; // grosor de la tapa de cartón
+export const EXTRA_T = 0.7; // el bloque de hojas que todavía no tienen receta
 
 export const DimsContext = createContext<Dims>(CUADERNO);
 export const useDims = () => useContext(DimsContext);

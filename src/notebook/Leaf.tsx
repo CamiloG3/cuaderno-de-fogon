@@ -4,7 +4,9 @@ import { useDims } from './geometry';
 
 /** Franjas en que se parte la hoja para poder curvarla. */
 const N = 14;
-const WEIGHT_TOTAL = (N * (N - 1)) / 2;
+// cuánto se dobla cada unión: más cerca del lomo, un poco menos en la punta
+const WEIGHTS = Array.from({ length: N }, (_, k) => (k === 0 ? 0 : N - k * 0.55));
+const WEIGHT_TOTAL = WEIGHTS.reduce((a, b) => a + b, 0);
 const RAD = Math.PI / 180;
 
 type Props = {
@@ -15,17 +17,18 @@ type Props = {
   /** altura (em) de la pila de donde sale y a donde llega */
   zFrom: number;
   zTo: number;
-  /** grados que se curva la punta de la hoja a mitad de camino */
+  /** grados que se arquea la hoja a mitad de camino (0 = tapa rígida) */
   bend?: number;
   /** ya cayó: no seguir la animación aunque cambie el progreso */
   frozen?: boolean;
 };
 
 /**
- * Una hoja que gira sobre el espiral. Se arma con N franjas encadenadas:
- * cada franja gira un poco más que la anterior, y así el papel se curva
- * como cuando uno lo levanta de la esquina. Cada franja tiene su cara de
- * frente y su cara de atrás; se muestra la que mira hacia uno.
+ * Una hoja que gira desde el lomo. Se arma con N franjas encadenadas que se
+ * doblan un poco entre sí, y así el papel se arquea: sube empinado desde la
+ * costura y se va aplanando hacia el borde, como en un libro cosido.
+ * Cada franja tiene su cara de frente y su cara de atrás; se muestra la que
+ * mira hacia uno.
  */
 export function Leaf({ front, back, progress, zFrom, zTo, bend = 34, frozen = false }: Props) {
   const { W, H, G } = useDims();
@@ -47,7 +50,7 @@ export function Leaf({ front, back, progress, zFrom, zTo, bend = 34, frozen = fa
       if (pivot.current) pivot.current.style.transform = `translateZ(${z}em) rotateY(${theta}deg)`;
       let phi = theta;
       for (let k = 0; k < N; k++) {
-        const d = k === 0 ? 0 : (b * k) / WEIGHT_TOTAL;
+        const d = (b * WEIGHTS[k]) / WEIGHT_TOTAL;
         phi += d;
         const s = slices.current[k];
         const f = fronts.current[k];

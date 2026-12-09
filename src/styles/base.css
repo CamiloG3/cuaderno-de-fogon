@@ -1,32 +1,42 @@
 /*
- * Cuaderno de fogón: un cuaderno argollado abierto sobre un mantel de hule.
- * El color y la letra salen de los objetos reales: bolígrafo azul, esfero rojo,
- * grafito, papel cuadriculado, papel de bolsa de pan, cinta de enmascarar.
+ * Cuaderno de fogón: un recetario de tapa dura, forrado en tela verde,
+ * abierto sobre un mantel de lino. Adentro, páginas impresas a dos tintas
+ * que cada familia llena a mano.
  */
 :root {
   color-scheme: light;
-  --hule: #23463e;
-  --hule-claro: #2d564c;
-  --papel: #fbfcf9;
-  --cuadro: #cfdfe8;
-  --margen: #e47b7b;
-  --tinta: #22409a;
-  --tinta-oscura: #18307a;
-  --rojo: #c8343a;
-  --lapiz: #5d636b;
-  --kraft: #c9a77a;
-  --kraft-tinta: #3b3024;
-  --impreso: #7d93a3;
-  --tapa: #e2ac2c;
-  --tapa-tinta: #1c2f6b;
-  --carton: #b9b4a8;
-  --mesa-texto: #e9efe9;
-  --mesa-suave: #b9cdc5;
-  --foco: #f2c84b;
+  /* la mesa */
+  --lino: #e7dcc6;
+  --lino-oscuro: #d8cab0;
+  --mesa-texto: #2a2a1f;
+  --mesa-suave: #6b6450;
 
+  /* el libro */
+  --tela: #1f4a35;
+  --tela-honda: #143223;
+  --cuadros: #b8322c;
+  --crema: #f6ead0;
+  --mostaza: #e8b13a;
+
+  /* el papel y lo impreso */
+  --papel: #f9f2e3;
+  --papel-canto: #efe4cb;
+  --impreso: #2f5d3a;
+  --renglon: rgba(47, 93, 58, 0.2);
+
+  /* lo escrito a mano */
+  --tinta: #26408c;
+  --rojo: #c8402c;
+  --lapiz: #6a6558;
+  --kraft: #d8b98a;
+  --kraft-tinta: #3b3024;
+
+  --foco: #c8402c;
+
+  --titular: 'Caprasimo', 'Cooper Black', Georgia, serif;
+  --letra: 'Literata Variable', 'Literata', Georgia, serif;
   --mano: 'Kalam', 'Comic Sans MS', cursive;
   --abuela: 'Nanum Pen Script', 'Kalam', cursive;
-  --imprenta: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
 }
 
 *,
@@ -42,15 +52,17 @@ body,
   margin: 0;
 }
 
+/* mantel de lino: trama fina de hilos y una luz cálida desde arriba */
 body {
   background:
-    radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.35) 100%),
-    repeating-linear-gradient(45deg, transparent 0 14px, rgba(255, 255, 255, 0.025) 14px 28px),
-    repeating-linear-gradient(-45deg, transparent 0 14px, rgba(0, 0, 0, 0.05) 14px 28px),
-    var(--hule);
+    radial-gradient(ellipse at 50% 40%, rgba(255, 250, 238, 0.55), transparent 62%),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(74, 58, 30, 0.22) 100%),
+    repeating-linear-gradient(0deg, rgba(120, 100, 60, 0.05) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(120, 100, 60, 0.045) 0 1px, transparent 1px 4px),
+    var(--lino);
   background-attachment: fixed;
   color: var(--mesa-texto);
-  font-family: var(--imprenta);
+  font-family: var(--letra);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -62,6 +74,15 @@ button {
 :focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .mesa {
@@ -78,20 +99,22 @@ button {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 20px;
-  padding-left: max(20px, env(safe-area-inset-left, 0px));
-  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  padding-left: max(22px, env(safe-area-inset-left, 0px));
+  padding-right: max(22px, env(safe-area-inset-right, 0px));
 }
 
 .cabecera h1 {
   margin: 0;
-  font-weight: 800;
-  font-size: 1.3rem;
-  letter-spacing: -0.01em;
+  font-family: var(--titular);
+  font-weight: 400;
+  font-size: 1.45rem;
+  color: var(--tela);
 }
 
 .cabecera p {
   margin: 0;
-  font-size: 0.875rem;
+  font-style: italic;
+  font-size: 0.9rem;
   color: var(--mesa-suave);
 }
 

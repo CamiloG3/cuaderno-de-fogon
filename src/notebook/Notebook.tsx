@@ -11,7 +11,6 @@ import {
 } from 'react';
 import { animate, motion, useMotionValue, useMotionValueEvent, type MotionValue } from 'motion/react';
 import { Leaf } from './Leaf';
-import { Spiral } from './Spiral';
 import { Stack } from './Stack';
 import { CUADERNO, DimsContext, LIBRETA, leftThickness, rightThickness, type Dims, type Sheet } from './geometry';
 
@@ -170,22 +169,19 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
     [progress, S],
   );
 
-  const endFlip = useCallback(
-    (from: number, dir: 1 | -1, completed: boolean, nextFocus?: Focus) => {
-      // la hoja se queda quieta donde cayó (no se devuelve) mientras las pilas
-      // se actualizan debajo; dos cuadros después se quita
-      const id = leafId.current;
-      setLeaf((l) => (l ? { ...l, frozen: true } : l));
-      if (completed) setTurned(from + dir);
-      if (nextFocus) setFocus(nextFocus);
-      setFlip(null);
-      busy.current = false;
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => requestAnimationFrame(() => setLeaf((l) => (l && l.id === id ? null : l)))),
-      );
-    },
-    [],
-  );
+  const endFlip = useCallback((from: number, dir: 1 | -1, completed: boolean, nextFocus?: Focus) => {
+    // la hoja se queda quieta donde cayó (no se devuelve) mientras las pilas
+    // se actualizan debajo; dos cuadros después se quita
+    const id = leafId.current;
+    setLeaf((l) => (l ? { ...l, frozen: true } : l));
+    if (completed) setTurned(from + dir);
+    if (nextFocus) setFocus(nextFocus);
+    setFlip(null);
+    busy.current = false;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => requestAnimationFrame(() => setLeaf((l) => (l && l.id === id ? null : l)))),
+    );
+  }, []);
 
   /** Pasa una hoja con animación completa (botones, teclado, índice). */
   const animateFlip = useCallback(
@@ -353,23 +349,25 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
     mobile && turned > 0 && focus === 'right'
       ? 'Página anterior'
       : turned === 1
-        ? 'Cerrar el cuaderno'
+        ? 'Cerrar el libro'
         : mobile
           ? 'Página anterior'
           : 'Hoja anterior';
-  const nextLabel = turned === 0 ? 'Abrir el cuaderno' : mobile ? 'Página siguiente' : 'Pasar la hoja';
+  const nextLabel = turned === 0 ? 'Abrir el libro' : mobile ? 'Página siguiente' : 'Pasar la hoja';
   const atEnd = turned >= maxTurned && (!mobile || focus === 'right');
 
   // --- dibujo ------------------------------------------------------------
-  const zTop = Math.max(tL, tR, rightThickness(S)) + 0.45;
   const leafSheet = leaf ? sheets[leaf.sheet] : null;
+  const closed = turned === 0 && !flip;
+  // la cinta va en el lomo, encima de las páginas; con el libro cerrado
+  // queda adentro y solo se asoma la punta por abajo
+  const zCinta = closed ? tR - 0.04 : Math.max(tL, tR) + 0.06;
 
   const bookVars = {
     width: `${2 * W + G}em`,
     height: `${H}em`,
     '--W': `${W}em`,
     '--H': `${H}em`,
-    '--pitch': `${dims.PITCH}em`,
   } as CSSProperties;
 
   return (
@@ -385,7 +383,9 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
               onPointerUp={onPointerUp}
               onPointerCancel={onPointerUp}
             >
-              <div className="book__shadow" />
+              <div className="book__shadow" style={{ left: closed ? `${W + G}em` : 0 }} />
+              {/* el lomo de tela, que se ve entre las dos tapas cuando el libro está abierto */}
+              <div className="book__lomo" style={{ left: `${W - 0.6}em`, width: `${G + 1.2}em` }} />
               <Stack ref={castLeft} side="left" thickness={tL} top={leftTop?.node} board={leftCount > 0} />
               <div className="book__spine" ref={spineRef} style={{ left: `${W}em`, width: `${G}em` }} />
               <div className="book__right-ref" ref={rightPageRef} style={{ left: `${W + G}em`, width: `${W}em` }} />
@@ -398,15 +398,22 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
                   progress={progress}
                   zFrom={leaf.zFrom}
                   zTo={leaf.zTo}
-                  bend={mp.bend}
+                  bend={leafSheet.front.kind === 'board' ? 0 : mp.bend}
                   frozen={leaf.frozen}
                 />
               )}
-              <Spiral z={zTop} />
+              <div
+                className={`cinta-marca${closed ? ' cinta-marca--cerrado' : ''}`}
+                style={{
+                  left: closed ? `${W + G + W * 0.2}em` : `${W + G / 2 - 0.5}em`,
+                  transform: `translateZ(${zCinta}em) rotate(${closed ? 0 : 2.5}deg)`,
+                }}
+                aria-hidden="true"
+              />
             </div>
           </motion.div>
         </div>
-        <nav className="controls" aria-label="Hojas del cuaderno">
+        <nav className="controls" aria-label="Hojas del recetario">
           <button className="controls__btn" type="button" onClick={prev} disabled={turned === 0}>
             {prevLabel}
           </button>

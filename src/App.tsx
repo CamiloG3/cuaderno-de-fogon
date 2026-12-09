@@ -22,7 +22,7 @@ export function App() {
     <main className="mesa">
       <header className="cabecera">
         <h1>Cuaderno de fogón</h1>
-        <p>Recetas de las casas de Colombia, escritas por quienes las cocinan.</p>
+        <p>Recetario de las casas de Colombia, escrito por quienes cocinan.</p>
       </header>
       <Notebook key={modo} sheets={hojas} layout={layout} />
     </main>
