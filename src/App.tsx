@@ -23,7 +23,7 @@ export function App() {
     <ConFormulario libreta={layout.mobile} numero={recetas.length + 1}>
       <main className="mesa">
         <header className="cabecera">
-          <h1>Cuaderno de fogón</h1>
+          <h1>Cocina cuidadana</h1>
           <p>Recetario de las casas de Colombia, escrito por quienes cocinan.</p>
           <BotonEscribir />
         </header>

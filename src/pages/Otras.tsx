@@ -17,9 +17,8 @@ export function Portada() {
         <div className="sello">
           <p className="sello__pre">Recetario de las casas de Colombia</p>
           <h2 className="sello__titulo">
-            Cuaderno
-            <span className="sello__de">de</span>
-            fogón
+            Cocina
+            <span className="sello__segunda">cuidadana</span>
           </h2>
           <p className="sello__adorno" aria-hidden="true">
             ✻

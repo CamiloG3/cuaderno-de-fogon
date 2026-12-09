@@ -1,4 +1,4 @@
-# Cuaderno de fogón
+# Cocina cuidadana
 
 Recetario de cocina colombiana con forma de libro de tapa dura: tapa de tela estampada con ingredientes, lomo forrado en mantel de cuadros, cinta marcapáginas y páginas impresas que cada familia llena a mano. Las recetas las comparten las personas que las cocinan, y cada receta ocupa una doble página: a la izquierda de dónde viene, quién la enseñó y los ingredientes; a la derecha los pasos y el secreto de la casa.
 

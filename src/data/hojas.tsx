@@ -66,7 +66,7 @@ export function armarHojas(recetas: Receta[], modo: 'cuaderno' | 'libreta'): She
   const hojas: Sheet[] = [
     {
       id: 'tapa',
-      front: { label: 'Tapa del cuaderno', kind: 'board', node: <Portada /> },
+      front: { label: 'Tapa del recetario', kind: 'board', node: <Portada /> },
       back: { label: 'Índice', kind: 'board', node: <InteriorPortada entradas={entradas} /> },
     },
   ];

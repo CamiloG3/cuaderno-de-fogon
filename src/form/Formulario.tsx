@@ -534,7 +534,7 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
             </div>
             <div className={`ficha__permiso${faltas.permiso ? ' campo--falta' : ''}`}>
               <CasillaInput tipo="checkbox" nombre="permiso" id="permiso" checked={b.permiso} onChange={() => pon('permiso', !b.permiso)} invalida={Boolean(faltas.permiso)}>
-                Doy permiso para que esta receta se publique en el Cuaderno de fogón con el nombre que escribí. Entiendo que la pueden corregir un poquito para que quepa en la página.
+                Doy permiso para que esta receta se publique en Cocina cuidadana con el nombre que escribí. Entiendo que la pueden corregir un poquito para que quepa en la página.
               </CasillaInput>
               <Falta id="permiso" texto={faltas.permiso} />
             </div>
@@ -566,7 +566,7 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
               Todavía estamos terminando de abrir el buzón del recetario, así que no la pudimos recibir. No se pierde: quedó guardada en este navegador y la vas a encontrar tal cual cuando vuelvas a abrir el formulario.
             </p>
           )}
-          <p className="ficha__firma">{llego ? '— el Cuaderno de fogón' : 'Vuelve pronto'}</p>
+          <p className="ficha__firma">{llego ? '— Cocina cuidadana' : 'Vuelve pronto'}</p>
           <button type="button" className="btn-sello" onClick={onCerrar} autoFocus>
             Volver al libro
           </button>

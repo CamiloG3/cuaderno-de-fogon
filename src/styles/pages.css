@@ -667,18 +667,14 @@ s {
   margin: 0;
   font-family: var(--titular);
   font-weight: 400;
-  font-size: 3.75em;
-  line-height: 0.92;
+  font-size: 3.4em;
+  line-height: 0.95;
   color: var(--tela);
 }
 
-.sello__de {
+.sello__segunda {
   display: block;
-  margin: 0.12em 0 0.05em;
-  font-family: var(--letra);
-  font-style: italic;
-  font-size: 0.34em;
-  line-height: 1;
+  margin-top: 0.06em;
   color: var(--rojo);
 }
 
@@ -967,7 +963,7 @@ s {
 }
 
 [data-libreta] .sello__titulo {
-  font-size: 2.85em;
+  font-size: 2.55em;
 }
 
 [data-libreta] .banda {
