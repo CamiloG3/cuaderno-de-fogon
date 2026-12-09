@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEscribir } from '../form/Formulario';
 import { useNotebook } from '../notebook/Notebook';
 import { LIBRETA, useDims } from '../notebook/geometry';
 import { EstampadoGuardas, EstampadoTapa, Ramillete } from './Ilustraciones';
@@ -99,7 +99,7 @@ export function Presentacion({ folio }: { folio: number }) {
 
 /** Página impresa en blanco que invita a escribir una receta. */
 export function Invitacion({ folio }: { folio: number }) {
-  const [aviso, setAviso] = useState('');
+  const abrir = useEscribir();
   return (
     <Paper side="left" folio={folio} className="invitacion">
       <p className="impreso">Receta n.º ___</p>
@@ -110,16 +110,10 @@ export function Invitacion({ folio }: { folio: number }) {
       </p>
       <div className="renglones renglones--vacios" aria-hidden="true" />
       <div className="invitacion__accion">
-        <button
-          className="btn-sello"
-          type="button"
-          onClick={() => setAviso('El formulario se conecta en el siguiente paso.')}
-        >
+        <button className="btn-sello" type="button" onClick={abrir}>
           Escribir mi receta
         </button>
-        <p className="aviso" role="status">
-          {aviso}
-        </p>
+        <p className="aviso">Toma unos diez minutos. Lo que escribas se va guardando.</p>
       </div>
     </Paper>
   );

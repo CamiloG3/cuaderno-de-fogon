@@ -25,6 +25,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # a dónde llegan las recetas del formulario (Settings → Secrets and variables → Actions → Variables)
+          VITE_RECETAS_ENDPOINT: ${{ vars.RECETAS_ENDPOINT }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

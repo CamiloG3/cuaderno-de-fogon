@@ -10,6 +10,7 @@ import '@fontsource-variable/literata/opsz-italic.css';
 import './styles/base.css';
 import './styles/notebook.css';
 import './styles/pages.css';
+import './styles/form.css';
 import { App } from './App';
 
 createRoot(document.getElementById('root')!).render(

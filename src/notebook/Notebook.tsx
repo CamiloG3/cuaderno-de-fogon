@@ -236,7 +236,7 @@ export function Notebook({ sheets, layout }: { sheets: Sheet[]; layout: Layout }
   // teclado
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest('input, textarea, select')) return;
+      if ((e.target as HTMLElement)?.closest('input, textarea, select, dialog')) return;
       if (e.key === 'ArrowRight') next();
       if (e.key === 'ArrowLeft') prev();
     };

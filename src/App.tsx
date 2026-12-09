@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { armarHojas } from './data/hojas';
 import { recetas } from './data/recetas';
+import { ConFormulario, useEscribir } from './form/Formulario';
 import { Notebook, useLayout } from './notebook/Notebook';
 
 export function App() {
@@ -19,12 +20,27 @@ export function App() {
     });
   }, []);
   return (
-    <main className="mesa">
-      <header className="cabecera">
-        <h1>Cuaderno de fogón</h1>
-        <p>Recetario de las casas de Colombia, escrito por quienes cocinan.</p>
-      </header>
-      <Notebook key={modo} sheets={hojas} layout={layout} />
-    </main>
+    <ConFormulario libreta={layout.mobile} numero={recetas.length + 1}>
+      <main className="mesa">
+        <header className="cabecera">
+          <h1>Cuaderno de fogón</h1>
+          <p>Recetario de las casas de Colombia, escrito por quienes cocinan.</p>
+          <BotonEscribir />
+        </header>
+        <Notebook key={modo} sheets={hojas} layout={layout} />
+      </main>
+    </ConFormulario>
+  );
+}
+
+function BotonEscribir() {
+  const abrir = useEscribir();
+  return (
+    <button type="button" className="cabecera__escribir" onClick={abrir}>
+      <span className="cabecera__escribir-largo">Escribir mi receta</span>
+      <span className="cabecera__escribir-corto" aria-hidden="true">
+        Mi receta
+      </span>
+    </button>
   );
 }

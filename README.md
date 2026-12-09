@@ -25,8 +25,15 @@ npm run dev
 | `src/notebook/Stack.tsx` | Las pilas de hojas con su grosor |
 | `src/pages/Ilustraciones.tsx` | Dibujos de ingredientes a dos tintas: tapa, guardas y adornos |
 | `src/pages/` | Tapa, índice, páginas de receta e invitación |
+| `src/form/` | El formulario para escribir una receta, su borrador y el envío |
 
 En los pasos de una receta, `[[media hora|40 minutos]]` se dibuja como un tachón con la corrección en rojo.
+
+## El formulario
+
+“Escribir mi receta” abre una ficha por partes: el plato, lo que se necesita, cómo se hace, la historia y el secreto, y quién la comparte. Al final muestra la receta impresa tal como quedaría en el libro. Lo escrito se guarda en el navegador mientras se llena, para no perder nada si se cierra.
+
+Las recetas se mandan con un `POST` en JSON a la dirección que diga la variable `VITE_RECETAS_ENDPOINT`. En GitHub se configura en *Settings → Secrets and variables → Actions → Variables* con el nombre `RECETAS_ENDPOINT`. Mientras no exista, el formulario avisa que el envío todavía no está abierto y deja la receta guardada en el navegador.
 
 ## Fotos
 
