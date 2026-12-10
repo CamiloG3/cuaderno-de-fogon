@@ -6,7 +6,7 @@ import { aReceta, type Borrador } from './borrador';
  * Actions → Variables → RECETAS_ENDPOINT). Recibe un POST con JSON.
  * Mientras no exista, el formulario guarda la receta en el navegador y lo dice.
  */
-const ENDPOINT: string | undefined = import.meta.env.VITE_RECETAS_ENDPOINT;
+export const ENDPOINT: string | undefined = import.meta.env.VITE_RECETAS_ENDPOINT;
 
 export const envioConectado = Boolean(ENDPOINT);
 

@@ -1,13 +1,25 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { armarHojas } from './data/hojas';
-import { recetas } from './data/recetas';
+import { pedirPublicadas, publicadasGuardadas } from './data/publicadas';
+import { recetas as ejemplos, type Receta } from './data/recetas';
 import { ConFormulario, useEscribir } from './form/Formulario';
 import { Notebook, useLayout } from './notebook/Notebook';
 
 export function App() {
   const layout = useLayout();
   const modo = layout.mobile ? 'libreta' : 'cuaderno';
-  const hojas = useMemo(() => armarHojas(recetas, modo), [modo]);
+
+  // las recetas de ejemplo, y después las que llegaron por el formulario y ya
+  // están publicadas en la hoja (primero las que quedaron guardadas, luego las frescas)
+  const [publicadas, setPublicadas] = useState<Receta[]>(publicadasGuardadas);
+  useEffect(() => {
+    pedirPublicadas().then((nuevas) => {
+      if (!nuevas) return;
+      setPublicadas((antes) => (JSON.stringify(antes) === JSON.stringify(nuevas) ? antes : nuevas));
+    });
+  }, []);
+  const recetas = useMemo(() => [...ejemplos, ...publicadas], [publicadas]);
+  const hojas = useMemo(() => armarHojas(recetas, modo), [recetas, modo]);
 
   // las fotos se cargan y decodifican de una vez, para que no aparezcan
   // en blanco por un instante cuando una hoja las muestra por primera vez
@@ -18,7 +30,7 @@ export function App() {
       img.src = r.foto.src;
       img.decode?.().catch(() => {});
     });
-  }, []);
+  }, [recetas]);
   return (
     <ConFormulario libreta={layout.mobile} numero={recetas.length + 1}>
       <main className="mesa">

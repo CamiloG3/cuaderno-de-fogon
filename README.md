@@ -36,6 +36,8 @@ En los pasos de una receta, `[[media hora|40 minutos]]` se dibuja como un tachó
 
 Las recetas se mandan con un `POST` en JSON a la dirección que diga la variable `VITE_RECETAS_ENDPOINT`. En GitHub se configura en *Settings → Secrets and variables → Actions → Variables* con el nombre `RECETAS_ENDPOINT`. Mientras no exista, el formulario avisa que el envío todavía no está abierto y deja la receta guardada en el navegador.
 
+El libro le pide a esa misma dirección las recetas con estado *publicada* en la hoja y las agrega después de las de ejemplo, con su lugar en el índice. Las guarda en el navegador para mostrarlas enseguida en la próxima visita.
+
 ## Fotos
 
 Las fotos de ejemplo vienen de Wikimedia Commons con licencia libre; el crédito aparece debajo de cada foto.
