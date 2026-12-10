@@ -177,6 +177,13 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
   const dialogo = useRef<HTMLDialogElement>(null);
   const cuerpo = useRef<HTMLDivElement>(null);
   const tituloPaso = useRef<HTMLHeadingElement>(null);
+  /** a dónde mover el cursor apenas se dibuje lo que acaba de cambiar */
+  const enfocar = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const f = enfocar.current;
+    enfocar.current = null;
+    f?.();
+  });
 
   const guardado = useMemo(cargarBorrador, []);
   const [b, setB] = useState<Borrador>(() => guardado ?? borradorVacio());
@@ -211,7 +218,7 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
     setVisto((v) => Math.max(v, n));
     setFaltas({});
     cuerpo.current?.scrollTo({ top: 0 });
-    requestAnimationFrame(() => tituloPaso.current?.focus());
+    enfocar.current = () => tituloPaso.current?.focus();
   };
 
   const seguir = () => {
@@ -219,10 +226,8 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
     const claves = Object.keys(f) as (keyof Borrador)[];
     if (claves.length) {
       setFaltas(f);
-      requestAnimationFrame(() => {
-        const primero = cuerpo.current?.querySelector<HTMLElement>('[aria-invalid="true"], .ficha__lista--falta input');
-        primero?.focus();
-      });
+      enfocar.current = () =>
+        cuerpo.current?.querySelector<HTMLElement>('[aria-invalid="true"], .ficha__lista--falta input')?.focus();
       return;
     }
     irA(paso + 1);
@@ -377,10 +382,14 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault();
-                        if (k === ingr.length - 1) pon('ingredientes', [...ingr, { cantidad: '', item: '' }]);
-                        requestAnimationFrame(() =>
-                          cuerpo.current?.querySelectorAll<HTMLInputElement>('.ingr-fila__cant')[k + 1]?.focus(),
-                        );
+                        const siguiente = () =>
+                          cuerpo.current?.querySelectorAll<HTMLInputElement>('.ingr-fila__cant')[k + 1]?.focus();
+                        // si el renglón ya existe se salta enseguida; si no, apenas se dibuje
+                        if (k < ingr.length - 1) siguiente();
+                        else {
+                          enfocar.current = siguiente;
+                          pon('ingredientes', [...ingr, { cantidad: '', item: '' }]);
+                        }
                       }
                     }}
                     placeholder={k === 0 ? 'de yuca' : ''}
