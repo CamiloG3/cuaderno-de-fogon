@@ -227,7 +227,7 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
     if (claves.length) {
       setFaltas(f);
       enfocar.current = () =>
-        cuerpo.current?.querySelector<HTMLElement>('[aria-invalid="true"], .ficha__lista--falta input')?.focus();
+        cuerpo.current?.querySelector<HTMLElement>('[aria-invalid="true"], .ficha__lista--falta input, .ficha__lista--falta textarea')?.focus();
       return;
     }
     irA(paso + 1);
@@ -408,7 +408,14 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
               ))}
             </ul>
             <Falta id="ingredientes" texto={faltas.ingredientes} />
-            <button type="button" className="mas" onClick={() => pon('ingredientes', [...ingr, { cantidad: '', item: '' }])}>
+            <button
+              type="button"
+              className="mas"
+              onClick={() => {
+                enfocar.current = () => [...(cuerpo.current?.querySelectorAll<HTMLInputElement>('.ingr-fila__cant') ?? [])].at(-1)?.focus();
+                pon('ingredientes', [...ingr, { cantidad: '', item: '' }]);
+              }}
+            >
               + otro ingrediente
             </button>
           </>
@@ -448,7 +455,14 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
               ))}
             </ol>
             <Falta id="pasos" texto={faltas.pasos} />
-            <button type="button" className="mas" onClick={() => pon('pasos', [...b.pasos, ''])}>
+            <button
+              type="button"
+              className="mas"
+              onClick={() => {
+                enfocar.current = () => [...(cuerpo.current?.querySelectorAll<HTMLTextAreaElement>('.paso-fila textarea') ?? [])].at(-1)?.focus();
+                pon('pasos', [...b.pasos, '']);
+              }}
+            >
               + otro paso
             </button>
           </>
