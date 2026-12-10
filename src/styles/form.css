@@ -621,6 +621,10 @@
   transform: rotate(-1deg);
 }
 
+.campo--foto:has(.foto-vacia input[aria-invalid]) .foto-vacia {
+  border-color: var(--rojo);
+}
+
 .foto-vacia:hover {
   background: rgba(232, 177, 58, 0.12);
 }

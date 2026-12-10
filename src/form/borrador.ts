@@ -140,6 +140,7 @@ export function revisar(b: Borrador, paso: number): Faltas {
     f.ingredientes = 'Escribe por lo menos dos ingredientes.';
   if (paso === 2 && b.pasos.filter((p) => p.trim()).length < 2)
     f.pasos = 'Cuéntanos por lo menos dos pasos.';
+  if (paso === 3 && !b.foto) f.foto = 'Falta la foto del plato.';
   if (paso === 3 && b.foto && !b.fotoPropia) f.fotoPropia = 'Confirma que la foto es tuya o que tienes permiso.';
   if (paso === 4) {
     if (!b.autor.trim()) f.autor = '¿Con qué nombre la firmamos?';

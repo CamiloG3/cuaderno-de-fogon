@@ -473,7 +473,10 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
 
             <div className="campo campo--foto">
               <p className="campo__etiqueta" id="foto-etiqueta">
-                Una foto del plato<span className="campo__opcional"> · si quieres</span>
+                Una foto del plato
+              </p>
+              <p className="campo__ayuda" id="foto-ayuda">
+                Puede ser con el celular y no tiene que ser perfecta: como se ve en la mesa de tu casa.
               </p>
               {b.foto ? (
                 <div className="foto-subida">
@@ -496,7 +499,16 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
                 </div>
               ) : (
                 <label className="foto-vacia">
-                  <input type="file" accept="image/*" className="visually-hidden" aria-labelledby="foto-etiqueta" onChange={(e) => ponerFoto(e.target.files?.[0])} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="visually-hidden"
+                    aria-labelledby="foto-etiqueta"
+                    aria-describedby={faltas.foto ? 'foto-ayuda foto-falta' : 'foto-ayuda'}
+                    aria-required
+                    aria-invalid={faltas.foto ? true : undefined}
+                    onChange={(e) => ponerFoto(e.target.files?.[0])}
+                  />
                   <span className="foto-vacia__marco" aria-hidden="true">
                     <span className="esquinero esquinero--a" />
                     <span className="esquinero esquinero--b" />
@@ -506,6 +518,7 @@ function Formulario({ onCerrar, libreta, numero }: { onCerrar: () => void; libre
                   <span className="foto-vacia__texto">Escoger una foto</span>
                 </label>
               )}
+              {!b.foto && <Falta id="foto" texto={faltas.foto} />}
               {avisoFoto && <p className="ficha__falta" role="alert">{avisoFoto}</p>}
             </div>
           </>
