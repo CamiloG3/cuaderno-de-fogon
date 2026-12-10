@@ -26,6 +26,7 @@ npm run dev
 | `src/pages/Ilustraciones.tsx` | Dibujos de ingredientes a dos tintas: tapa, guardas y adornos |
 | `src/pages/` | Tapa, índice, páginas de receta e invitación |
 | `src/form/` | El formulario para escribir una receta, su borrador y el envío |
+| `buzon/Codigo.gs` | El buzón en Google Sheets: recibe las recetas y entrega las publicadas |
 
 En los pasos de una receta, `[[media hora|40 minutos]]` se dibuja como un tachón con la corrección en rojo.
 

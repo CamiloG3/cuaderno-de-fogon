@@ -34,6 +34,9 @@ export async function enviarReceta(b: Borrador, trampa: string): Promise<Resulta
       body: JSON.stringify(cuerpo),
     });
     if (!r.ok) return { estado: 'error', detalle: `El servidor respondió ${r.status}.` };
+    // el buzón contesta { ok, error }; si no contesta JSON, se da por recibida
+    const respuesta = await r.json().catch(() => ({ ok: true }));
+    if (respuesta && respuesta.ok === false) return { estado: 'error', detalle: respuesta.error ?? '' };
     return { estado: 'enviada' };
   } catch {
     return { estado: 'error', detalle: 'No hubo conexión.' };
